@@ -13,20 +13,43 @@ const menu=()=>te?['దర్శన వేళలు','సేవా బుకి�
 const info=()=>t('Sri Subramanya Swamy is worshipped with Sri Valli and Sri Devasena. In the illustration, the Vel, a sacred spear, stands beside the deity. The peacock at his feet is his vahana, or divine mount.','శ్రీ సుబ్రహ్మణ్య స్వామిని శ్రీ వల్లీ దేవసేన సమేతంగా ఆరాధిస్తారు. చిత్రంలో స్వామివారి పక్కన ఉన్న వేలు ఆయన దివ్యాయుధం. నెమలి స్వామివారి వాహనం.')
 const place=()=>t('Palakollu, Andhra Pradesh','పాలకొల్లు, ఆంధ్రప్రదేశ్')
 let lit=false,context,opening=location.hash!=='#admin',promptSound=false
+let waiting=false,attempt=0
+const entryStyles=document.createElement('style')
+entryStyles.textContent=`
+.hero .gate.closed{pointer-events:auto}
+.hero .gate.closed .leaf{animation:none}
+.hero .gate .leaf{animation-delay:0s}
+.hero .entry-sound:not([hidden]){z-index:7;top:50%;bottom:auto;transform:translate(-50%,-50%);width:min(92%,360px);display:grid;justify-items:center;justify-content:stretch;white-space:normal;text-align:center;gap:12px;padding:20px 14px;border-radius:18px;border:2px solid #e5ba60;background:#610e1af7;color:#ffedbf}
+.hero .entry-sound .start-sound{font:600 19px Georgia;padding:12px 24px}
+.hero .entry-sound .quiet{color:#ffe6b1;font-size:15px}
+.hero .entry-sound .quiet:focus-visible,.hero .entry-sound .start-sound:focus-visible{outline:3px solid white}
+.hero:has(.entry-sound:not([hidden])){margin-bottom:0;overflow:hidden}
+@media(prefers-reduced-motion:reduce){.hero .entry-sound:not([hidden]){top:45%}}
+`
+document.head.append(entryStyles)
 function soundPrompt(){
  const panel=document.querySelector('.entry-sound')
  panel.hidden=!promptSound
- panel.querySelector('.start-sound').textContent=t('Enter with mantra & bell','మంత్రం, గంటతో ప్రవేశించండి')
+ const btn=panel.querySelector('.start-sound')
+ btn.disabled=waiting
+ btn.textContent=waiting?t('Loading…','లోడ్ అవుతోంది…'):t('Enter Temple','ఆలయంలోకి ప్రవేశించండి')
  panel.querySelector('.quiet').textContent=t('Enter quietly','శబ్దం లేకుండా ప్రవేశించండి')
 }
 function enterTemple(withSound){
- promptSound=false
+ if(withSound)return startSound()
+ attempt++
+ waiting=opening=promptSound=false
+ song.autoplay=false
+ song.pause()
  soundPrompt()
- if(withSound)startSound()
- else{opening=false;song.autoplay=false;song.pause()}
  welcome()
 }
 async function startSound(){
+ if(waiting)return
+ const current=++attempt
+ waiting=true
+ soundPrompt()
+ const timer=setTimeout(()=>{if(current===attempt&&opening){promptSound=true;soundPrompt()}},1200)
  try{
   const play=song.play()
   try{
@@ -34,27 +57,20 @@ async function startSound(){
    if(context.state!=='running')context.resume().catch(()=>{})
   }catch{}
   await play
-  if(song.paused)return
+  if(current!==attempt||song.paused)return
+  opening=promptSound=false
   song.autoplay=false
-  if(opening){
-   opening=false
-   if(context?.state==='running')ring(document.querySelector('.rituals button:nth-child(2)'))
-   else if(context)context.addEventListener('statechange',function once(){
-    if(context.state==='running'){
-     context.removeEventListener('statechange',once)
-     if(!song.paused)ring(document.querySelector('.rituals button:nth-child(2)'))
-    }
-   })
-  }
-  promptSound=false
+  soundPrompt()
   welcome()
+  if(context)ring(document.querySelector('.rituals button:nth-child(2)'))
  }catch(e){
-  if(e.name==='AbortError')return
+  if(current!==attempt)return
   song.autoplay=false
   promptSound=true
+ }finally{
+  clearTimeout(timer)
+  if(current===attempt){waiting=false;soundPrompt();sync()}
  }
- soundPrompt()
- sync()
 }
 const song=new Audio()
 song.preload=opening?'auto':'none'
@@ -145,15 +161,27 @@ function flowers(count=44){
  setTimeout(()=>field.remove(),4650)
 }
 function flowerLabel(){return '<span>✿</span>'+t('Offer flowers','పుష్పార్చన')}
-function welcome(){
- if(reduceMotion.matches||location.hash||sessionStorage.getItem('entered'))return
- sessionStorage.setItem('entered','1')
+function closedDoors(){
+ if(!opening)return
+ const hero=document.querySelector('.hero')
+ hero.querySelectorAll('.intro,.offer').forEach(el=>el.inert=true)
+ if(reduceMotion.matches)return
  const gate=document.createElement('div')
- gate.className='gate'
- gate.innerHTML=('<div class="leaf" aria-hidden="true">'+'<i></i>'.repeat(12)+'</div>').repeat(2)+'<button class="skip">Skip</button>'
- document.querySelector('.hero').append(gate)
- const timer=setTimeout(()=>{if(gate.isConnected){gate.remove();flowers(23)}},1900)
- gate.querySelector('button').onclick=()=>{clearTimeout(timer);gate.remove()}
+ gate.className='gate closed'
+ gate.innerHTML=('<div class="leaf" aria-hidden="true">'+'<i></i>'.repeat(12)+'</div>').repeat(2)
+ hero.append(gate)
+}
+function welcome(){
+ document.querySelectorAll('.hero .intro,.hero .offer').forEach(el=>el.inert=false)
+ const gate=document.querySelector('.gate.closed')
+ if(!gate)return
+ gate.classList.remove('closed')
+ const skip=document.createElement('button')
+ skip.className='skip'
+ skip.textContent=t('Skip','దాటవేయండి')
+ gate.append(skip)
+ const timer=setTimeout(()=>{if(gate.isConnected){gate.remove();flowers(23)}},1660)
+ skip.onclick=()=>{clearTimeout(timer);gate.remove()}
 }
 
 function render(){
@@ -164,13 +192,13 @@ document.querySelector('main').innerHTML=`
 <button class="menu" onclick="document.querySelector('nav').classList.toggle('open')">☰ &nbsp; ${t('Menu','మెనూ')}</button>
 <nav>${[7,6,0,1,2,3,4,5].map(i=>`<button onclick="show(${i})">${i==5?t('Contact','సంప్రదించండి'):n[i]}</button>`).join('')}</nav>
 
-<div class="hero"><div class="entry-sound" hidden><button class="start-sound" onclick="enterTemple(true)"></button><button class="quiet" onclick="enterTemple(false)"></button></div><button class="offer" onclick="flowers()">${flowerLabel()}</button><div class="intro"><div class="mantra">॥ ${t('Om Saravanabhavaya Namah','ఓం శరవణభవాయ నమః')} ॥</div>
+<div class="hero"><div class="entry-sound" hidden><span>${t('Temple bell & Subramanya mantra','ఆలయ గంట & సుబ్రహ్మణ్య మంత్రం')}</span><button class="start-sound" onclick="enterTemple(true)"></button><button class="quiet" onclick="enterTemple(false)"></button></div><button class="offer" onclick="flowers()">${flowerLabel()}</button><div class="intro"><div class="mantra">॥ ${t('Om Saravanabhavaya Namah','ఓం శరవణభవాయ నమః')} ॥</div>
 <h1>${t('Sri Valli Devasena<span>Sri Subramanya</span>Swamy Temple','శ్రీ వల్లీ దేవసేన సమేత<span>శ్రీ సుబ్రహ్మణ్య స్వామి</span>దేవస్థానం')}</h1>
 <div class="orn">❖</div><div class="row place">${svg(paths[5],19)}${place()}</div>
 <button class="btn" onclick="show(0)">${svg('<circle cx="24" cy="24" r="20"/><path d="M24 12v13l9 6"/>')}${n[0]}</button></div></div>
 ${rituals()}<section><h2 class="row heading"><i></i>${t('Devotee Services','భక్తుల సేవలు')}<i></i></h2><div class="services">${paths.map((p,i)=>`<button onclick="show(${i})">${svg(p)}${n[i]}</button>`).join('')}</div><button class="track" onclick="inbox()">${t("View service requests","సేవా అభ్యర్థనలు చూడండి")}</button></section>
 <div class="about"><h2>${n[6]}</h2><p>${info()}</p><button class="btn" onclick="show(5)">${t('Plan your visit','దర్శన వివరాలు')}</button></div>
-<footer>${name} · ${place()}</footer>`;sync();soundPrompt()}
+<footer>${name} · ${place()}</footer>`;closedDoors();sync();soundPrompt()}
 function read(i){return localStorage.getItem('temple'+te+i)||''}
 function show(i){
 document.querySelector('nav').classList.remove('open')
