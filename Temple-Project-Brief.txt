@@ -1,0 +1,48 @@
+SRI VALLI DEVASENA SRI SUBRAMANYA SWAMY TEMPLE
+Palakollu, Andhra Pradesh
+
+Website specification for the enclosed VS Code project
+
+Preserve the supplied homepage and local media. Use index.html as the visual
+reference and app.js for text, controls and the six request forms. Keep the
+existing proportions, typography and Telugu translations. Avoid remote assets.
+
+Appearance and layout
+• Use cream #fffbf1, maroon #790f21 and gold #d9a443. Keep the circular
+  Vel emblem, temple name, location and Telugu / English switch in the header.
+• Show Home, About Temple, Darshan Timings, Seva Booking, Donations, Festivals,
+  Photo Gallery and Contact in the navigation. Collapse into Menu on phones.
+• Use hero.webp, the original devotional illustration, with the invocation,
+  three-line title, location and Darshan Timings button. On mobile, show
+  the image above the title. Keep the deity faces and crowns in view.
+• Below the hero, keep the three devotional controls, six service cards,
+  request history, temple introduction and footer. Use six, three or two
+  service columns depending on screen width.
+
+Entrance and audio
+• Open the two temple doors once per session, with Skip and falling petals.
+  Replay petals from Offer flowers. Respect reduced motion.
+• Light or extinguish the animated deepam. Ring a swinging temple bell on tap.
+• Use only subramanya-full.mp3, the supplied 14 min 51 sec recording.
+  Start it on opening where permitted. Ring the bell once at entry, loop the
+  recording, and retain pause and resume. If autoplay is blocked, show
+  Enter with mantra & bell and Enter quietly. Keep YouTube links off the page.
+
+Devotee services
+• Support Darshan, Seva, donation enquiries, festival details, photo requests
+  and directions. Show unconfirmed information honestly. The map currently
+  points to Palakollu town. Never invent temple timings, prices or phone numbers.
+• Collect name, date where relevant and details. Require a date and description
+  for Seva. Reject past dates in Indian time. Use optional WhatsApp consent,
+  validate the number and omit it if consent is unchecked.
+• Show a reference, status and reply. Include pending, accepted and declined
+  states. Acceptance is not a reservation. No payment processing.
+• For opted-in requests, open WhatsApp drafts for manual updates or reminders.
+  Show the local information editor at #admin. This edition uses browser
+  storage and sample data only. For a live deployment, provide authenticated
+  server-side owner permissions, per-visitor access and persistent storage.
+
+Checks
+Verify English and Telugu at phone and desktop widths. Test both sound choices,
+pause and resume, the lamp, bell, petals, all six forms and a sample reply.
+Confirm a refresh preserves local examples and no request goes to the live site.
